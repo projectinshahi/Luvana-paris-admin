@@ -79,7 +79,9 @@ async function fetchWithAuth<T>(endpoint: string, options: RequestOptions = {}):
 
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
-    const fallback = response.status >= 500 ? 'Something went wrong on the server. Please try again.' : 'API request failed';
+    // A 413 from nginx or another proxy in front of the API is an HTML page, not JSON.
+    const fallback = response.status === 413 ? `The file is too large to upload. ${OVERSIZE_MESSAGE}`
+      : response.status >= 500 ? 'Something went wrong on the server. Please try again.' : 'API request failed';
     throw new ApiError(error.message || fallback, response.status, error.errors || {});
   }
 
