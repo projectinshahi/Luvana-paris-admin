@@ -3,8 +3,8 @@
 import React, { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import ImageSlot from "@/components/ImageSlot";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import toast from "react-hot-toast";
 import { api } from "@/utils/api";
@@ -24,6 +24,7 @@ type BannerPayload = {
   publicIdMobileEnglish?: string;
   publicIdArabic?: string;
   publicIdMobileArabic?: string;
+  linkUrl?: string;
   sortOrder?: number;
   status?: "active" | "inactive";
 };
@@ -39,6 +40,20 @@ const PUBLIC_ID_KEY = {
 } as const;
 
 type ImageField = keyof typeof PUBLIC_ID_KEY;
+
+// Sizes match the homepage hero: 2:1 on desktop; on phones the mobile image fills the
+// screen below the navbar (cropped top/bottom on shorter phones), but only when every
+// active banner has one — otherwise phones show the desktop images at 2:1.
+const DESKTOP_HINT = "Recommended 2880 × 1440 px (2:1). JPG, PNG or WebP, max 2 MB.";
+const MOBILE_HINT =
+  "Recommended 1080 × 1920 px (9:16). Keep text and logos inside the centre 1080 × 1500, as the top and bottom may be cropped on shorter phones. Max 2 MB. Phones use mobile images only when every active banner has one.";
+
+const SLOTS: { field: ImageField; label: string; ratio: number; hint: string }[] = [
+  { field: "imageUrlEnglish", label: "Desktop image (English)", ratio: 2, hint: DESKTOP_HINT },
+  { field: "imageMobileUrlEnglish", label: "Mobile image (English)", ratio: 9 / 16, hint: MOBILE_HINT },
+  { field: "imageUrlArabic", label: "Desktop image (Arabic)", ratio: 2, hint: DESKTOP_HINT },
+  { field: "imageMobileUrlArabic", label: "Mobile image (Arabic)", ratio: 9 / 16, hint: MOBILE_HINT },
+];
 
 export default function BannerForm({
   open,
@@ -116,7 +131,8 @@ export default function BannerForm({
       setDeletedPublicIds((prev) => [...prev, publicId]);
     }
     
-    setForm((s) => ({ ...s, [imageType]: undefined, [publicIdKey]: undefined }));
+    // "" rather than undefined: JSON drops undefined, so the saved banner would keep the image.
+    setForm((s) => ({ ...s, [imageType]: "", [publicIdKey]: "" }));
   };
 
   const submit = async () => {
@@ -150,128 +166,26 @@ export default function BannerForm({
           </div>
 
           <div>
-            <label className="block text-sm text-muted-foreground mb-1">Title (English)</label>
-            <Input name="titleEnglish" value={form.titleEnglish} onChange={handleChange} />
+            <label className="block text-sm text-muted-foreground mb-1">Link (optional)</label>
+            <Input name="linkUrl" value={form.linkUrl ?? ""} onChange={handleChange} placeholder="/brands?brand=…" dir="ltr" />
+            <p className="mt-1 text-xs text-muted-foreground">
+              Page that opens when the banner is clicked: a path on this site starting with “/”. Leave empty for no link.
+            </p>
           </div>
 
-          <div>
-            <label className="block text-sm text-muted-foreground mb-1">Title (Arabic)</label>
-            <Input name="titleArabic" value={form.titleArabic || ""} onChange={handleChange} dir="rtl" lang="ar" className="text-right" />
-          </div>
-
-          <div>
-            <label className="block text-sm text-muted-foreground mb-1">Description (English)</label>
-            <Textarea name="descriptionEnglish" value={form.descriptionEnglish || ""} onChange={handleChange} />
-          </div>
-
-          <div>
-            <label className="block text-sm text-muted-foreground mb-1">Description (Arabic)</label>
-            <Textarea name="descriptionArabic" value={form.descriptionArabic || ""} onChange={handleChange} dir="rtl" lang="ar" className="text-right" />
-          </div>
-
-          <div>
-            <label className="block text-sm text-muted-foreground mb-1">Image (English)</label>
-            {form.imageUrlEnglish && (
-              <div className="mb-2">
-                <img src={form.imageUrlEnglish} alt="preview" className="h-28 w-48 object-cover rounded" />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="mt-1 text-red-600 hover:text-red-700"
-                  onClick={() => deleteImage("imageUrlEnglish")}
-                >
-                  Remove
-                </Button>
-              </div>
-            )}
-            <input 
-              type="file" 
-              name="imageUrlEnglish" 
-              accept="image/*" 
-              onChange={handleFile} 
-              className="w-full"
-              disabled={uploading}
+          {SLOTS.map(({ field, label, ratio, hint }) => (
+            <ImageSlot
+              key={field}
+              label={label}
+              name={field}
+              src={form[field]}
+              ratio={ratio}
+              hint={hint}
+              uploading={uploading}
+              onFile={handleFile}
+              onRemove={() => deleteImage(field)}
             />
-          </div>
-
-          <div>
-            <label className="block text-sm text-muted-foreground mb-1">Image Mobile (English)</label>
-            {form.imageMobileUrlEnglish && (
-              <div className="mb-2">
-                <img src={form.imageMobileUrlEnglish} alt="preview" className="h-28 w-48 object-cover rounded" />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="mt-1 text-red-600 hover:text-red-700"
-                  onClick={() => deleteImage("imageMobileUrlEnglish")}
-                >
-                  Remove
-                </Button>
-              </div>
-            )}
-            <input 
-              type="file" 
-              name="imageMobileUrlEnglish" 
-              accept="image/*" 
-              onChange={handleFile} 
-              className="w-full"
-              disabled={uploading}
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm text-muted-foreground mb-1">Image (Arabic)</label>
-            {form.imageUrlArabic && (
-              <div className="mb-2">
-                <img src={form.imageUrlArabic} alt="preview" className="h-28 w-48 object-cover rounded" />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="mt-1 text-red-600 hover:text-red-700"
-                  onClick={() => deleteImage("imageUrlArabic")}
-                >
-                  Remove
-                </Button>
-              </div>
-            )}
-            <input 
-              type="file" 
-              name="imageUrlArabic" 
-              accept="image/*" 
-              onChange={handleFile} 
-              className="w-full"
-              disabled={uploading}
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm text-muted-foreground mb-1">Image Mobile (Arabic)</label>
-            {form.imageMobileUrlArabic && (
-              <div className="mb-2">
-                <img src={form.imageMobileUrlArabic} alt="preview" className="h-28 w-48 object-cover rounded" />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="mt-1 text-red-600 hover:text-red-700"
-                  onClick={() => deleteImage("imageMobileUrlArabic")}
-                >
-                  Remove
-                </Button>
-              </div>
-            )}
-            <input 
-              type="file" 
-              name="imageMobileUrlArabic" 
-              accept="image/*" 
-              onChange={handleFile} 
-              className="w-full"
-              disabled={uploading}
-            />
-          </div>
+          ))}
 
           <div>
             <label className="block text-sm text-muted-foreground mb-1">Status</label>

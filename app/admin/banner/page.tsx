@@ -21,6 +21,7 @@ type Banner = {
   imageUrlArabic?: string;
   publicIdEnglish?: string;
   publicIdArabic?: string;
+  linkUrl?: string;
   sortOrder: number;
   status: "active" | "inactive";
   createdAt: string;
@@ -157,7 +158,7 @@ export default function BannerPage() {
                 <tr className="text-sm text-muted-foreground">
                   <th className="px-4 py-2">Order</th>
                   <th className="px-4 py-2">Name</th>
-                  <th className="px-4 py-2">Title</th>
+                  <th className="px-4 py-2">Link</th>
                   <th className="px-4 py-2">Image</th>
                   <th className="px-4 py-2">Status</th>
                   <th className="px-4 py-2">Actions</th>
@@ -180,12 +181,11 @@ export default function BannerPage() {
                       <div className="font-medium">{b.name || '-'}</div>
                     </td>
                     <td className="px-4 py-3 align-top">
-                      <div className="font-medium">{b.titleEnglish}</div>
-                      {b.titleArabic && <div className="text-sm text-muted-foreground">{b.titleArabic}</div>}
+                      <div className="text-sm text-muted-foreground break-all">{b.linkUrl || "-"}</div>
                     </td>
                     <td className="px-4 py-3 align-top">
                       {b.imageUrlEnglish || b.imageUrlArabic ? (
-                        <img src={b.imageUrlEnglish || b.imageUrlArabic} alt={b.titleEnglish} className="h-20 w-40 object-cover rounded" />
+                        <img src={b.imageUrlEnglish || b.imageUrlArabic} alt={b.name || "Banner"} className="h-20 w-40 object-cover rounded" />
                       ) : (
                         <div className="h-20 w-40 bg-muted rounded flex items-center justify-center text-sm text-muted-foreground">No Image</div>
                       )}
