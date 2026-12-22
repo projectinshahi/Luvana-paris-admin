@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogC
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import ImageSlot from "@/components/ImageSlot";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import toast from "react-hot-toast";
 import { api } from "@/utils/api";
@@ -29,6 +30,20 @@ type BrandPayload = {
   brandMobileImagePublicIdArabic?: string;
   status?: "active" | "inactive";
 };
+
+// Sizes match the homepage brand slider: 2:1 on desktop, 4:5 on phones (shown uncropped).
+const BANNER_HINT = "Recommended 2880 × 1440 px (2:1). Keep key content inside the centre 2000 × 1000, as wide screens crop the edges. Max 2 MB.";
+const MOBILE_HINT = "Recommended 1080 × 1350 px (4:5). Max 2 MB.";
+const LOGO_HINT = "Recommended 800 × 800 px (1:1), transparent PNG or WebP. Max 2 MB.";
+
+const IMAGE_SLOTS = [
+  { field: "logoUrlEnglish", publicIdKey: "logoPublicIdEnglish", label: "Logo (English)", ratio: 1, hint: LOGO_HINT },
+  { field: "logoUrlArabic", publicIdKey: "logoPublicIdArabic", label: "Logo (Arabic)", ratio: 1, hint: LOGO_HINT },
+  { field: "brandImageEnglish", publicIdKey: "brandImagePublicIdEnglish", label: "Brand Image (English)", ratio: 2, hint: BANNER_HINT },
+  { field: "brandMobileImageEnglish", publicIdKey: "brandMobileImagePublicIdEnglish", label: "Brand Image Mobile (English)", ratio: 4 / 5, hint: MOBILE_HINT },
+  { field: "brandImageArabic", publicIdKey: "brandImagePublicIdArabic", label: "Brand Image (Arabic)", ratio: 2, hint: BANNER_HINT },
+  { field: "brandMobileImageArabic", publicIdKey: "brandMobileImagePublicIdArabic", label: "Brand Image Mobile (Arabic)", ratio: 4 / 5, hint: MOBILE_HINT },
+] as const;
 
 export default function BrandForm({
   open,
@@ -145,161 +160,19 @@ export default function BrandForm({
               <Input name="nameArabic" value={form.nameArabic || ""} onChange={handleChange} dir="rtl" lang="ar" className="text-right" />
             </div>
 
-            <div>
-              <label className="block text-sm text-muted-foreground mb-1">Logo (English)</label>
-              {form.logoUrlEnglish && (
-                <div className="mb-2">
-                  <img src={form.logoUrlEnglish} alt="preview" className="h-24 w-24 object-cover rounded" />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="mt-1 text-red-600 hover:text-red-700"
-                    onClick={() => deleteImage("logoUrlEnglish", "logoPublicIdEnglish")}
-                  >
-                    Remove
-                  </Button>
-                </div>
-              )}
-              <input
-                type="file"
-                name="logoUrlEnglish"
-                accept="image/*"
-                onChange={handleFile}
-                className="w-full"
-                disabled={uploading}
+            {IMAGE_SLOTS.map(({ field, publicIdKey, label, ratio, hint }) => (
+              <ImageSlot
+                key={field}
+                label={label}
+                name={field}
+                src={form[field]}
+                ratio={ratio}
+                hint={hint}
+                uploading={uploading}
+                onFile={handleFile}
+                onRemove={() => deleteImage(field, publicIdKey)}
               />
-            </div>
-
-            <div>
-              <label className="block text-sm text-muted-foreground mb-1">Logo (Arabic)</label>
-              {form.logoUrlArabic && (
-                <div className="mb-2">
-                  <img src={form.logoUrlArabic} alt="preview" className="h-24 w-24 object-cover rounded" />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="mt-1 text-red-600 hover:text-red-700"
-                    onClick={() => deleteImage("logoUrlArabic", "logoPublicIdArabic")}
-                  >
-                    Remove
-                  </Button>
-                </div>
-              )}
-              <input
-                type="file"
-                name="logoUrlArabic"
-                accept="image/*"
-                onChange={handleFile}
-                className="w-full"
-                disabled={uploading}
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm text-muted-foreground mb-1">Brand Image (English)</label>
-              {form.brandImageEnglish && (
-                <div className="mb-2">
-                  <img src={form.brandImageEnglish} alt="preview" className="h-24 w-24 object-cover rounded" />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="mt-1 text-red-600 hover:text-red-700"
-                    onClick={() => deleteImage("brandImageEnglish", "brandImagePublicIdEnglish")}
-                  >
-                    Remove
-                  </Button>
-                </div>
-              )}
-              <input
-                type="file"
-                name="brandImageEnglish"
-                accept="image/*"
-                onChange={handleFile}
-                className="w-full"
-                disabled={uploading}
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm text-muted-foreground mb-1">Brand Image Mobile (English)</label>
-              {form.brandMobileImageEnglish && (
-                <div className="mb-2">
-                  <img src={form.brandMobileImageEnglish} alt="preview" className="h-24 w-24 object-cover rounded" />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="mt-1 text-red-600 hover:text-red-700"
-                    onClick={() => deleteImage("brandMobileImageEnglish", "brandMobileImagePublicIdEnglish")}
-                  >
-                    Remove
-                  </Button>
-                </div>
-              )}
-              <input
-                type="file"
-                name="brandMobileImageEnglish"
-                accept="image/*"
-                onChange={handleFile}
-                className="w-full"
-                disabled={uploading}
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm text-muted-foreground mb-1">Brand Image (Arabic)</label>
-              {form.brandImageArabic && (
-                <div className="mb-2">
-                  <img src={form.brandImageArabic} alt="preview" className="h-24 w-24 object-cover rounded" />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="mt-1 text-red-600 hover:text-red-700"
-                    onClick={() => deleteImage("brandImageArabic", "brandImagePublicIdArabic")}
-                  >
-                    Remove
-                  </Button>
-                </div>
-              )}
-              <input
-                type="file"
-                name="brandImageArabic"
-                accept="image/*"
-                onChange={handleFile}
-                className="w-full"
-                disabled={uploading}
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm text-muted-foreground mb-1">Brand Image Mobile (Arabic)</label>
-              {form.brandMobileImageArabic && (
-                <div className="mb-2">
-                  <img src={form.brandMobileImageArabic} alt="preview" className="h-24 w-24 object-cover rounded" />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="mt-1 text-red-600 hover:text-red-700"
-                    onClick={() => deleteImage("brandMobileImageArabic", "brandMobileImagePublicIdArabic")}
-                  >
-                    Remove
-                  </Button>
-                </div>
-              )}
-              <input
-                type="file"
-                name="brandMobileImageArabic"
-                accept="image/*"
-                onChange={handleFile}
-                className="w-full"
-                disabled={uploading}
-              />
-            </div>
+            ))}
 
             <div>
               <label className="block text-sm text-muted-foreground mb-1">Description (English)</label>
